@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WHEN YAH — Interactive Virtual Showroom</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Josefin+Sans:wght@100;200;300;400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- ═══════════════════════════════════════════
+       LOADING SCREEN
+  ═══════════════════════════════════════════ -->
+    <div id="loading">
+      <div class="loading-logo">WHEN YAH</div>
+      <div class="loading-sub">Virtual Showroom Experience</div>
+      <div class="loading-bar-wrap">
+        <div class="loading-bar"></div>
+      </div>
+      <div class="loading-pct" id="load-pct">INITIALIZING 3D ENGINE...</div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+       MAIN APP
+  ═══════════════════════════════════════════ -->
+    <div id="app">
+      <!-- TOP BAR -->
+      <header id="topbar">
+        <div class="brand">
+          WHEN YAH
+          <span>VIRTUAL SHOWROOM</span>
+        </div>
+        <nav class="top-nav">
+          <button class="active" onclick="setTab(this, 'showroom')">
+            Showroom
+          </button>
+          <button onclick="setTab(this, 'specs')">Technical Specs</button>
+          <button onclick="setTab(this, 'matrix')">Transform Matrix</button>
+        </nav>
+        <div class="top-status">
+          <div class="status-dot"></div>
+          <span id="fps-display">60 FPS</span>
+          <span>·</span>
+          <span id="poly-display">0 POLY</span>
+        </div>
+      </header>
+
+      <!-- ═══════════ TAB: SHOWROOM ═══════════ -->
+      <div class="tab-page active" id="page-showroom">
+        <!-- LEFT PANEL — CATALOG -->
+        <aside id="left-panel">
+          <div class="panel-title">Fleet Collection</div>
+          <div id="car-list"></div>
+        </aside>
+
+        <!-- MAIN 3D VIEWPORT -->
+        <main id="main-view">
+          <canvas id="three-canvas"></canvas>
+          <div class="view-overlay">
+            <div class="shine-line"></div>
+            <div class="corner-tl"></div>
+            <div class="corner-br"></div>
+
+            <div class="car-title-overlay">
+              <div class="cto-brand" id="ov-brand">MERCEDES-BENZ</div>
+              <div class="cto-name" id="ov-name">AMG GT</div>
+              <div class="cto-year" id="ov-year">2024 MODEL YEAR</div>
+              <div class="cto-desc" id="ov-desc">
+                V8 Biturbo · 585 HP · 0-100 km/h in 3.2s
+              </div>
+            </div>
+
+            <div class="hint-overlay">
+              <div class="hint-icon">↻</div>
+              DRAG TO ROTATE &nbsp;·&nbsp; SCROLL TO ZOOM
+            </div>
+
+            <div class="model-status" id="model-status"></div>
+
+            <div class="view-mode-btns">
+              <button
+                class="vm-btn active"
+                onclick="setViewMode('solid', this)"
+              >
+                SOLID
+              </button>
+              <button class="vm-btn" onclick="setViewMode('wireframe', this)">
+                WIRE
+              </button>
+              <button class="vm-btn" onclick="setViewMode('flat', this)">
+                FLAT
+              </button>
+            </div>
+          </div>
+        </main>
+
+        <!-- RIGHT PANEL — CONTROLS -->
+        <aside id="right-panel">
+          <!-- Body Color -->
+          <section class="ctrl-section">
+            <div class="ctrl-label">Body Color</div>
+            <div class="color-swatches" id="color-swatches"></div>
+          </section>
+
+          <!-- Lighting -->
+          <section class="ctrl-section">
+            <div class="ctrl-label">Lighting</div>
+
+            <div class="slider-row">
+              <div class="slider-header">
+                <span>Ambient</span
+                ><span class="slider-val" id="amb-val">0.3</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value="30"
+                id="sl-ambient"
+                oninput="updateLighting()"
+              />
+            </div>
+            <div class="slider-row">
+              <div class="slider-header">
+                <span>Key Light</span
+                ><span class="slider-val" id="key-val">1.0</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="200"
+                value="100"
+                id="sl-key"
+                oninput="updateLighting()"
+              />
+            </div>
+            <div class="slider-row">
+              <div class="slider-header">
+                <span>Fill Light</span
+                ><span class="slider-val" id="fill-val">0.6</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value="60"
+                id="sl-fill"
+                oninput="updateLighting()"
+              />
+            </div>
+            <div class="slider-row">
+              <div class="slider-header">
+                <span>Light X Position</span
+                ><span class="slider-val" id="lx-val">5.0</span>
+              </div>
+              <input
+                type="range"
+                min="-1000"
+                max="1000"
+                value="500"
+                id="sl-lx"
+                oninput="moveLightX()"
+              />
+            </div>
+            <div class="slider-row">
+              <div class="slider-header">
+                <span>Light Y Position</span
+                ><span class="slider-val" id="ly-val">8.0</span>
+              </div>
+              <input
+                type="range"
+                min="-500"
+                max="2000"
+                value="800"
+                id="sl-ly"
+                oninput="moveLightY()"
+              />
+            </div>
+          </section>
+
+          <!-- Scene Preset -->
+          <section class="ctrl-section">
+            <div class="ctrl-label">Scene Preset</div>
+            <div class="btn-row">
+              <button
+                class="preset-btn active"
+                onclick="applyPreset('studio', this)"
+              >
+                STUDIO
+              </button>
+              <button class="preset-btn" onclick="applyPreset('sunset', this)">
+                SUNSET
+              </button>
+              <button class="preset-btn" onclick="applyPreset('neon', this)">
+                NEON
+              </button>
+              <button
+                class="preset-btn"
+                onclick="applyPreset('dramatic', this)"
+              >
+                DRAMATIC
+              </button>
+            </div>
+          </section>
+
+          <!-- Material -->
+          <section class="ctrl-section">
+            <div class="ctrl-label">Material</div>
+            <div class="slider-row">
+              <div class="slider-header">
+                <span>Metalness</span
+                ><span class="slider-val" id="met-val">0.9</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value="90"
+                id="sl-metal"
+                oninput="updateMaterial()"
+              />
+            </div>
+            <div class="slider-row">
+              <div class="slider-header">
+                <span>Roughness</span
+                ><span class="slider-val" id="rou-val">0.2</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value="20"
+                id="sl-rough"
+                oninput="updateMaterial()"
+              />
+            </div>
+            <div class="slider-row">
+              <div class="slider-header">
+                <span>Shininess (Phong)</span
+                ><span class="slider-val" id="shi-val">64</span>
+              </div>
+              <input
+                type="range"
+                min="1"
+                max="256"
+                value="64"
+                id="sl-shine"
+                oninput="updateMaterial()"
+              />
+            </div>
+          </section>
+
+          <!-- Object Info -->
+          <section class="ctrl-section">
+            <div class="ctrl-label">Object Info</div>
+            <div class="info-grid">
+              <div class="info-cell">
+                <div class="info-cell-label">Polygons</div>
+                <div class="info-cell-val gold" id="info-poly">0</div>
+              </div>
+              <div class="info-cell">
+                <div class="info-cell-label">Vertices</div>
+                <div class="info-cell-val gold" id="info-vert">0</div>
+              </div>
+              <div class="info-cell">
+                <div class="info-cell-label">Position X</div>
+                <div class="info-cell-val" id="info-px">0.00</div>
+              </div>
+              <div class="info-cell">
+                <div class="info-cell-label">Position Y</div>
+                <div class="info-cell-val" id="info-py">0.00</div>
+              </div>
+              <div class="info-cell">
+                <div class="info-cell-label">Rotation Y</div>
+                <div class="info-cell-val" id="info-ry">0°</div>
+              </div>
+              <div class="info-cell">
+                <div class="info-cell-label">Scale</div>
+                <div class="info-cell-val" id="info-sc">1.00x</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Animation -->
+          <section class="ctrl-section">
+            <div class="ctrl-label">Animation</div>
+            <button class="anim-btn" id="anim-btn" onclick="toggleAnim()">
+              ▶ AUTO ROTATE
+            </button>
+            <div style="margin-top: 8px">
+              <div
+                class="slider-header"
+                style="
+                  font-size: 10px;
+                  letter-spacing: 2px;
+                  color: var(--text-muted);
+                  margin-bottom: 4px;
+                "
+              >
+                <span>Rotation Speed</span
+                ><span class="slider-val" id="speed-val">1.0×</span>
+              </div>
+              <input
+                type="range"
+                min="1"
+                max="50"
+                value="10"
+                id="sl-speed"
+                oninput="
+                  document.getElementById('speed-val').textContent =
+                    (this.value / 10).toFixed(1) + '×'
+                "
+              />
+            </div>
+          </section>
+        </aside>
+
+        <!-- BOTTOM BAR — TRANSFORM CONTROLS -->
+        <footer id="bottom-bar">
+          <div class="bottom-controls-wrap">
+            <!-- Translation -->
+            <div class="transform-group">
+              <div class="tg-header">
+                <div class="tg-label">
+                  <div class="tg-icon">T</div>
+                  Translation
+                </div>
+                <button class="tg-reset" onclick="resetTranslation()">
+                  Reset
+                </button>
+              </div>
+              <div class="axis-sliders">
+                <div class="axis-slider">
+                  <div class="axis-label">
+                    X <span class="slider-val" id="tx-val">0.0</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="-500"
+                    max="500"
+                    value="0"
+                    id="sl-tx"
+                    oninput="applyTranslation()"
+                  />
+                </div>
+                <div class="axis-slider">
+                  <div class="axis-label">
+                    Y <span class="slider-val" id="ty-val">0.0</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="-200"
+                    max="200"
+                    value="0"
+                    id="sl-ty"
+                    oninput="applyTranslation()"
+                  />
+                </div>
+                <div class="axis-slider">
+                  <div class="axis-label">
+                    Z <span class="slider-val" id="tz-val">0.0</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="-500"
+                    max="500"
+                    value="0"
+                    id="sl-tz"
+                    oninput="applyTranslation()"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Rotation -->
+            <div class="transform-group">
+              <div class="tg-header">
+                <div class="tg-label">
+                  <div class="tg-icon">R</div>
+                  Rotation
+                </div>
+                <button class="tg-reset" onclick="resetRotation()">
+                  Reset
+                </button>
+              </div>
+              <div class="axis-sliders">
+                <div class="axis-slider">
+                  <div class="axis-label">
+                    X <span class="slider-val" id="rx-val">0°</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="-180"
+                    max="180"
+                    value="0"
+                    id="sl-rx"
+                    oninput="applyRotation()"
+                  />
+                </div>
+                <div class="axis-slider">
+                  <div class="axis-label">
+                    Y <span class="slider-val" id="ry-val">0°</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="-180"
+                    max="180"
+                    value="0"
+                    id="sl-ry"
+                    oninput="applyRotation()"
+                  />
+                </div>
+                <div class="axis-slider">
+                  <div class="axis-label">
+                    Z <span class="slider-val" id="rz-val">0°</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="-180"
+                    max="180"
+                    value="0"
+                    id="sl-rz"
+                    oninput="applyRotation()"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Scaling -->
+            <div class="transform-group">
+              <div class="tg-header">
+                <div class="tg-label">
+                  <div class="tg-icon">S</div>
+                  Scaling
+                </div>
+                <button class="tg-reset" onclick="resetScale()">Reset</button>
+              </div>
+              <div class="axis-sliders">
+                <div class="axis-slider">
+                  <div class="axis-label">
+                    X <span class="slider-val" id="sx-val">1.0</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="10"
+                    max="200"
+                    value="100"
+                    id="sl-sx"
+                    oninput="applyScaling()"
+                  />
+                </div>
+                <div class="axis-slider">
+                  <div class="axis-label">
+                    Y <span class="slider-val" id="sy-val">1.0</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="10"
+                    max="200"
+                    value="100"
+                    id="sl-sy"
+                    oninput="applyScaling()"
+                  />
+                </div>
+                <div class="axis-slider">
+                  <div class="axis-label">
+                    Z <span class="slider-val" id="sz-val">1.0</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="10"
+                    max="200"
+                    value="100"
+                    id="sl-sz"
+                    oninput="applyScaling()"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Matrix 4×4 -->
+            <div class="transform-group matrix-col">
+              <div class="tg-header">
+                <div class="tg-label">
+                  <div class="tg-icon">M</div>
+                  Matrix 4×4
+                </div>
+                <button class="tg-reset" onclick="resetAll()">Reset All</button>
+              </div>
+              <div id="matrix-out"></div>
+            </div>
+          </div>
+        </footer>
+      </div>
+      <!-- /#page-showroom -->
+
+      <!-- ═══════════ TAB: TECHNICAL SPECS ═══════════ -->
+      <div class="tab-page" id="page-specs">
+        <div class="specs-wrap">
+          <div class="specs-header">
+            <div class="specs-header-brand" id="specs-brand">MERCEDES-BENZ</div>
+            <div class="specs-header-name" id="specs-name">AMG GT</div>
+            <div class="specs-header-sub">
+              <span id="specs-year">2024 MODEL YEAR</span>
+              <span class="specs-dot">·</span>
+              <span id="specs-tag">Sports</span>
+              <span class="specs-dot">·</span>
+              <span id="specs-price" class="gold-text">Rp 4.2 Miliar</span>
+            </div>
+          </div>
+
+          <div class="specs-grid" id="specs-grid">
+            <!-- populated by JS -->
+          </div>
+
+          <div class="specs-footnote">
+            Spesifikasi ditampilkan untuk tujuan ilustratif pada virtual
+            showroom. Pilih kendaraan lain dari tab Showroom untuk memperbarui
+            data.
+          </div>
+        </div>
+      </div>
+      <!-- /#page-specs -->
+
+      <!-- ═══════════ TAB: TRANSFORM MATRIX ═══════════ -->
+      <div class="tab-page" id="page-matrix">
+        <div class="matrix-page-wrap">
+          <div class="matrix-page-header">
+            <div class="matrix-page-title">Transform Matrix Breakdown</div>
+            <div class="matrix-page-sub">
+              Live decomposition of the car group's model matrix. Adjust the
+              Translation / Rotation / Scaling controls in the Showroom footer
+              to see these update in real time.
+            </div>
+          </div>
+
+          <div class="matrix-breakdown-grid">
+            <div class="matrix-card">
+              <div class="matrix-card-label">
+                <span class="mc-icon">T</span>Translation Matrix
+              </div>
+              <div class="matrix-card-out" id="bd-matrix-t"></div>
+              <div class="matrix-card-desc">
+                Encodes position offset (x, y, z) in the last column.
+              </div>
+            </div>
+            <div class="matrix-card">
+              <div class="matrix-card-label">
+                <span class="mc-icon">R</span>Rotation Matrix
+              </div>
+              <div class="matrix-card-out" id="bd-matrix-r"></div>
+              <div class="matrix-card-desc">
+                Combined rotation about X, Y, Z axes (Euler order XYZ).
+              </div>
+            </div>
+            <div class="matrix-card">
+              <div class="matrix-card-label">
+                <span class="mc-icon">S</span>Scaling Matrix
+              </div>
+              <div class="matrix-card-out" id="bd-matrix-s"></div>
+              <div class="matrix-card-desc">
+                Diagonal scale factors applied along each local axis.
+              </div>
+            </div>
+            <div class="matrix-card matrix-card-final">
+              <div class="matrix-card-label">
+                <span class="mc-icon">M</span>Final Matrix (T · R · S)
+              </div>
+              <div class="matrix-card-out" id="bd-matrix-final"></div>
+              <div class="matrix-card-desc">
+                The composite model matrix actually applied to the car group.
+              </div>
+            </div>
+          </div>
+
+          <div class="matrix-page-values" id="matrix-page-values"></div>
+        </div>
+      </div>
+      <!-- /#page-matrix -->
+    </div>
+    <!-- /#app -->
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- GLTFLoader (UMD build compatible with three r128 global THREE) -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <!-- App Logic -->
+    <script src="main.js"></script>
+  </body>
+</html>
